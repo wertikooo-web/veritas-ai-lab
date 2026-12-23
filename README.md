@@ -1,0 +1,4 @@
+# VERITAS AI Lab 0.1
+Local research prototype for interview transcription and evidence-oriented analysis. Install Python 3.11 and FFmpeg, then `pip install -r requirements.txt`. Set OPENAI_API_KEY and OPENAI_MODEL to a model ID available in your API account. Run `uvicorn app:app --host 127.0.0.1 --port 8000` and open http://127.0.0.1:8000. Whisper weights download on first use.
+
+Implemented: upload, temporary audio extraction, local transcription, acoustic silence intervals, transcript-based model analysis, clickable timestamps. Audio silence is not evidence of deception. No external fact checking, authentication or production deployment yet. Do not expose this prototype publicly. Uploaded files are removed after processing; transcript is sent to the configured OpenAI API. Verify licenses and data handling before deployment. First 30 minutes only. API and compute costs may apply.
