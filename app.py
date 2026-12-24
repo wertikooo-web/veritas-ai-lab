@@ -1,6 +1,7 @@
 import os,json,tempfile,subprocess
 from pathlib import Path
-from fastapi import FastAPI,UploadFile,File,HTTPException
+from fastapi import FastAPI,UploadFile,File,HTTPException,Header
+import secrets
 from fastapi.responses import HTMLResponse
 from openai import OpenAI
 app=FastAPI()
@@ -9,7 +10,10 @@ def home(): return Path(__file__).with_name('index.html').read_text()
 @app.get('/health')
 def health(): return {'status':'ok'}
 @app.post('/analyze')
-def analyze(file:UploadFile=File(...)):
+def analyze(file:UploadFile=File(...), x_lab_token:str=Header(default='')):
+    token=os.getenv('LAB_TOKEN')
+    if os.getenv('RAILWAY_ENVIRONMENT') and not token: raise HTTPException(503,'LAB_TOKEN not configured')
+    if token and not secrets.compare_digest(token,x_lab_token): raise HTTPException(401,'Invalid lab token')
     with tempfile.TemporaryDirectory() as d:
         src=Path(d)/'input'; wav=Path(d)/'audio.wav'
         with src.open('wb') as f:
