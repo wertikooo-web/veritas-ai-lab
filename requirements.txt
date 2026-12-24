@@ -7,3 +7,6 @@ librosa
 numpy
 
 yt-dlp
+
+mediapipe==0.10.21
+numpy<2
