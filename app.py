@@ -1,7 +1,20 @@
 import os,json,tempfile,subprocess
 from pathlib import Path
-from fastapi import FastAPI,UploadFile,File,HTTPException,Header
-import secrets
+from fastapi import FastAPI,UploadFile,File,HTTPException,Header,Form
+import secrets,re
+from urllib.parse import urlparse,parse_qs
+
+def youtube_id(url):
+    try:
+        p=urlparse(url)
+        if p.scheme!='https' or p.username or p.password or p.port: return None
+        if p.hostname=='youtu.be': v=p.path.strip('/')
+        elif p.hostname in ('youtube.com','www.youtube.com','m.youtube.com'):
+            v=parse_qs(p.query).get('v',[''])[0] if p.path=='/watch' else (p.path.split('/')[2] if re.fullmatch(r'/(shorts|live)/[^/]+',p.path) else '')
+        else: return None
+        return v if re.fullmatch(r'[A-Za-z0-9_-]{11}',v) else None
+    except ValueError: return None
+
 from fastapi.responses import HTMLResponse
 from openai import OpenAI
 app=FastAPI()
@@ -10,18 +23,27 @@ def home(): return Path(__file__).with_name('index.html').read_text()
 @app.get('/health')
 def health(): return {'status':'ok'}
 @app.post('/analyze')
-def analyze(file:UploadFile=File(...), x_lab_token:str=Header(default='')):
+def analyze(file:UploadFile|None=File(None), youtube_url:str=Form(''), x_lab_token:str=Header(default='')):
     token=os.getenv('LAB_TOKEN')
     if os.getenv('RAILWAY_ENVIRONMENT') and not token: raise HTTPException(503,'LAB_TOKEN not configured')
     if token and not secrets.compare_digest(token,x_lab_token): raise HTTPException(401,'Invalid lab token')
     with tempfile.TemporaryDirectory() as d:
         src=Path(d)/'input'; wav=Path(d)/'audio.wav'
-        with src.open('wb') as f:
-            total=0
-            while chunk:=file.file.read(1024*1024):
-                total+=len(chunk)
-                if total>200*1024*1024: raise HTTPException(413,'Maximum 200 MB')
-                f.write(chunk)
+        if youtube_url:
+            vid=youtube_id(youtube_url)
+            if not vid or file: raise HTTPException(422,'Provide one valid YouTube URL or file')
+            try:
+                subprocess.run(['yt-dlp','--ignore-config','--no-playlist','--no-cache-dir','--socket-timeout','15','--retries','1','--max-filesize','100M','--match-filter','duration <= 1800 & !is_live','-f','bestaudio','-o',str(src),'--','https://www.youtube.com/watch?v='+vid],check=True,timeout=180,capture_output=True)
+                if not src.exists() or src.stat().st_size>100*1024*1024: raise ValueError('Download unavailable')
+            except (subprocess.SubprocessError,OSError,ValueError): raise HTTPException(422,'YouTube download unavailable. Use an authorized local file; maximum 30 minutes.')
+        elif file:
+            with src.open('wb') as f:
+                total=0
+                while chunk:=file.file.read(1024*1024):
+                    total+=len(chunk)
+                    if total>200*1024*1024: raise HTTPException(413,'Maximum 200 MB')
+                    f.write(chunk)
+        else: raise HTTPException(422,'Provide a file or YouTube URL')
         try: subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(src),'-t','1800','-vn','-ac','1','-ar','16000',str(wav)],check=True,timeout=180)
         except (subprocess.SubprocessError,OSError): raise HTTPException(400,'Audio extraction failed')
         from faster_whisper import WhisperModel
