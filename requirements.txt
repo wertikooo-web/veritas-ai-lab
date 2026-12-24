@@ -5,3 +5,5 @@ openai
 faster-whisper
 librosa
 numpy
+
+yt-dlp
