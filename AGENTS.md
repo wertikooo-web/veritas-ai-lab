@@ -1,0 +1,2 @@
+# Agent workflow
+Read docs/PRODUCT.md, SECURITY.md and VERIFY.md before changing code. Work in a feature branch; keep main unchanged until review. Own the requested outcome, run relevant checks, fix failures and repeat. Never claim a check passed without logs. Keep changes small enough to review. Do not expose secrets, upload private media, deploy publicly or incur costs without approval. Update STATUS.md with evidence and limitations.

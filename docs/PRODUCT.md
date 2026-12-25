@@ -1,0 +1,2 @@
+# Product
+Veritas is an interview research prototype. Accept authorized audio/video or supported YouTube fragments, transcribe, display timestamped observable features and export JSON. Optional API analysis identifies checkable claims and contradictions. External verification is not yet connected. Acoustic and visual descriptors do not establish deception, intent or emotion. Do not present individual lie probabilities. Research classifiers remain offline and require consented experimental data and independent validation.

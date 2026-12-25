@@ -1,0 +1,2 @@
+# Security
+Treat uploads, transcripts and URLs as untrusted. Use authorized media only. Keep temporary files ephemeral; never commit media, tokens or transcripts. Enforce authentication before public deployment, resource limits and subprocess timeouts. Restrict URL hosts; assess redirect and media decoder risks. API transmission must be disclosed and optional. No production deployment until authentication, rate limiting and privacy review pass.

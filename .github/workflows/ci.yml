@@ -1,4 +1,4 @@
-name: Smoke tests
+name: Verification
 on: [push, pull_request]
 jobs:
   smoke:
@@ -9,5 +9,29 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install fastapi uvicorn python-multipart openai httpx pytest
-      - run: python -m py_compile app.py
+      - run: python -m py_compile app.py visual.py research_features.py visual_embeddings.py feature_vector.py train_research.py
       - run: pytest -q
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t veritas-verify .
+      - run: |
+          docker run -d --name veritas -p 127.0.0.1:8000:8000 -e LAB_TOKEN=ci-test veritas-verify
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/health
+          docker exec veritas ffmpeg -v error -f lavfi -i sine=frequency=440:duration=3 -ar 16000 /tmp/test.wav
+          docker cp veritas:/tmp/test.wav /tmp/test.wav
+          curl -fsS --max-time 900 -H 'X-Lab-Token: ci-test' -F file=@/tmp/test.wav -F end_seconds=3 http://127.0.0.1:8000/analyze > report.json
+          python -c "import json; d=json.load(open('report.json')); assert {'transcript','acoustic','research','visual','report'} <= d.keys(); assert isinstance(d['transcript'],list); assert d['end_seconds']==3"
+      - if: always()
+        run: docker logs veritas || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline-report
+          path: report.json
