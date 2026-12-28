@@ -6,7 +6,7 @@ faster-whisper
 librosa
 numpy
 
-yt-dlp
+yt-dlp[default]
 
 mediapipe==0.10.21
 numpy<2

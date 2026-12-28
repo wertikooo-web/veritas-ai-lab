@@ -9,5 +9,13 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install fastapi uvicorn python-multipart openai httpx pytest
-      - run: python -m py_compile app.py
+      - run: python -m py_compile app.py youtube_ingest.py
       - run: pytest -q
+      - run: node test_timecodes.js
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t veritas-youtube-hotfix .
