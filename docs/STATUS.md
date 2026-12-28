@@ -1,2 +1,7 @@
 # Status
 Baseline ae0d06f: existing smoke CI succeeded on 2026-12-24. Full Docker and inference checks were not established by that run. This branch adds a verification workflow and documentation. Inspect Actions for actual results. Spoken-media accuracy, visual inference, browser behavior, deployment and external fact checking remain unverified.
+
+## Video monitor
+This feature branch adds per-frame MediaPipe coordinates, a local media playback overlay, measured eye-line angle and relative mouth aperture, synchronized face crops, RMS dBFS waveform, range limiting and JSON export. The browser interpolates only nearby detected samples and clears the overlay on missing detections. No emotion, identity or deception inference. YouTube download analysis is preserved; local-file playback is required for an overlay on the actual video. Coordinates are available after the analysis request completes. Variable-frame-rate timings are approximate when a decoder cannot provide reliable timestamps.
+
+Local checks on 2026-12-28: Python tests and Node synchronization tests passed. CPU Face Landmarker (0.10.21) ran on a private four-second moving-image fixture: 60 sampled frames, 50 detected, 10 explicit missing frames. Actual POST /analyze with start 0.4s/end 3.5s returned HTTP 200, 47 tracking frames and 31 audio windows with Whisper tiny (tone fixture, not speech accuracy). Fixed PyAV incompatibility by passing already-decoded 16 kHz samples to Whisper. Media without audio is supported. No production deploy or new API charges.
