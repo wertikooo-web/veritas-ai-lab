@@ -36,9 +36,12 @@ def analyze(file:UploadFile|None=File(None), youtube_url:str=Form(''), start_sec
             vid=youtube_id(youtube_url)
             if not vid or file: raise HTTPException(422,'Provide one valid YouTube URL or file')
             try:
-                subprocess.run(['yt-dlp','--ignore-config','--no-playlist','--no-cache-dir','--socket-timeout','15','--retries','1','--max-filesize','100M','--match-filter','!is_live','--download-sections',f'*{start_seconds}-{start_seconds+duration}','-f','best[height<=480][vcodec!=none][acodec!=none]','-o',str(src),'--','https://www.youtube.com/watch?v='+vid],check=True,timeout=180,capture_output=True)
-                if not src.exists() or src.stat().st_size>100*1024*1024: raise ValueError('Download unavailable')
-            except (subprocess.SubprocessError,OSError,ValueError): raise HTTPException(422,'YouTube download unavailable. Use an authorized local file; maximum 30 minutes per fragment.')
+                from youtube_ingest import download_youtube_fragment, YoutubeDownloadError
+                download_youtube_fragment(vid,start_seconds,duration,src)
+            except YoutubeDownloadError as exc:
+                raise HTTPException(422,str(exc)) from None
+            except ValueError:
+                raise HTTPException(422,'Invalid YouTube fragment range') from None
         elif file:
             with src.open('wb') as f:
                 total=0
