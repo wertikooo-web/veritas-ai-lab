@@ -5,7 +5,7 @@ const nodes=new Map();
 function el(tag='div'){return {tag,value:'',files:[],hidden:true,open:false,disabled:false,textContent:'',children:[],append(...children){this.children.push(...children)},replaceChildren(){this.children=[]}};}
 function get(id){if(!nodes.has(id))nodes.set(id,el());return nodes.get(id);}
 let requests=[],reply={ok:false,status:401,detail:'Invalid lab token'};
-const ctx=vm.createContext({document:{getElementById:get,createElement:el},URL,FormData,fetch:async(url,opt)=>{requests.push([url,Object.fromEntries(opt.body)]);return{ok:reply.ok,status:reply.status,json:async()=>reply.ok?reply.payload:{detail:reply.detail}};}});
+const ctx=vm.createContext({document:{getElementById:get,createElement:el},URL,FormData,fetch:async(url,opt)=>{requests.push([url,typeof opt.body==='string'?JSON.parse(opt.body):Object.fromEntries(opt.body)]);return{ok:reply.ok,status:reply.status,json:async()=>reply.ok?reply.payload:{detail:reply.detail}};}});
 vm.runInContext(script,ctx);
 async function test(){
   get('youtube').value='https://www.youtube.com/watch?v=WGtay4p2xoI';
@@ -43,6 +43,35 @@ async function test(){
   assert.match(get('audio-summary').textContent,/RMS/);
   assert.equal(get('download').disabled,false);
   assert.deepEqual(JSON.parse(get('acoustic').textContent),payload.acoustic);
+  // The paid API is separate, opt-in, and never runs on a normal media request.
+  reply.payload={...payload,semantic:{status:'not_requested',model:'gpt-5-mini'}};
+  await get('run').onclick();
+  assert.equal(get('semantic-consent').disabled,false);
+  assert.equal(get('semantic-run').disabled,true);
+  const before=requests.length;
+  await get('semantic-run').onclick();assert.equal(requests.length,before);
+  get('semantic-consent').checked=true;get('semantic-consent').onchange();
+  assert.equal(get('semantic-run').disabled,false);
+  const evidence={id:1,...payload.transcript[0]};
+  const semantic={status:'ok',model:'gpt-5-mini',summary:'Проверочная сводка',claims:[{claim:'Проверяемое утверждение',evidence,why_check:'Сверить данные',question:'Какие данные?',source_type:'Отчёт'}],contradictions:[],questions:['Как проверить?'],coverage:{analyzed_segments:2,total_segments:2,partial:false},verification:'not_performed'};
+  reply.payload=semantic;
+  await get('semantic-run').onclick();
+  assert.deepEqual(requests.at(-1),['/analyze-claims',{transcript:payload.transcript,consent:true}]);
+  assert.equal(get('report').textContent,semantic.summary);
+  assert.equal(get('claims-list').children.length,1);
+  assert.equal(get('semantic-results').hidden,false);
+  assert.equal(get('questions-list').children[0].textContent,'Как проверить?');
+  assert.equal(get('segments').children.length,2);
+  assert.equal(vm.runInContext('lastReport.semantic.status',ctx),'ok');
+  assert.equal(get('download').disabled,false);
+  // Provider failure must not clear the transcript or replace a successful report.
+  reply.payload={status:'provider_limit',message:'Лимит API'};
+  await get('semantic-run').onclick();
+  assert.match(get('semantic-status').textContent,/Лимит API/);
+  assert.equal(get('segments').children.length,2);
+  assert.equal(get('download').disabled,false);
+  assert.equal(get('report').textContent,semantic.summary);
+  console.log('Opt-in semantic report: passed (grounded UI, separate request, error preservation)');
   // Absent measurements cannot turn into false positive percentages.
   reply.payload={...payload,visual:{status:'no_video',samples:[]},transcript:[],pauses:[],acoustic:{}};
   await get('run').onclick();
