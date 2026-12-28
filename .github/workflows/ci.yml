@@ -9,7 +9,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install fastapi uvicorn python-multipart openai httpx pytest "numpy<2"
-      - run: python -m py_compile app.py visual.py research_features.py visual_embeddings.py feature_vector.py train_research.py media_timeline.py
+      - run: python -m py_compile app.py visual.py research_features.py visual_embeddings.py feature_vector.py train_research.py media_timeline.py youtube_ingest.py
       - run: pytest -q
       - run: node test_monitor.js
   pipeline:
