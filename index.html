@@ -1,4 +1,66 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VERITAS AI Lab</title><style>body{background:#101722;color:#e7edf5;font:16px system-ui;max-width:1000px;margin:40px auto;padding:20px}h1{letter-spacing:3px}section{background:#192433;padding:24px;border-radius:14px;margin:18px 0}button{background:#a8e5d1;color:#10251f;padding:12px 20px;border:0;border-radius:8px;font-weight:bold}video{width:100%;max-height:420px}pre{white-space:pre-wrap;font:inherit}small{color:#aab9c9}a{color:#a8e5d1}</style><h1>VERITAS AI <small>LAB / 0.1</small></h1><p>Анализ интервью с проверяемыми цитатами и таймкодами.</p><section><p><input id="youtube" type="url" placeholder="https://www.youtube.com/watch?v=…" style="width:95%;padding:10px"></p><p>или выберите файл:</p><input id="file" type="file" accept="video/*,audio/*"><p><small>До 200 МБ. Первые 30 минут. Загружайте только материалы, которые вправе обрабатывать.</small></p><p>Фрагмент (до 30 минут): <input id="start" placeholder="00:00" value="00:00" size="10"> — <input id="end" placeholder="00:45" size="10"></p><p><small>Формат ММ:СС или ЧЧ:ММ:СС. Пустой конец или «до конца»: до 30 минут от начала.</small></p><p><input id="token" type="password" placeholder="Пароль лаборатории"></p><button id="run">Запустить анализ</button><p id="status" role="status" aria-live="polite"></p><video id="video" controls hidden></video></section><section><h2>Модули</h2><p>Whisper · Librosa · MediaPipe · OpenAI (настраиваемая модель API)</p><small>Внешний фактчекинг и остальные исследовательские модули пока не подключены.</small></section><section><h2>Отчёт</h2><pre id="report">Ожидает загрузки.</pre><h2>Расшифровка</h2><div id="segments"></div><h2>Видеоанализ (MediaPipe)</h2><pre id="visual"></pre><h2>Акустические признаки</h2><pre id="acoustic"></pre><h2>Исследовательские данные</h2><button id="download" disabled>Скачать JSON отчёт</button><pre id="research"></pre><h2>Акустические паузы</h2><pre id="pauses"></pre></section><script>function parseTimeRange(startValue,endValue){
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VERITAS AI Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101722;--panel:#192433;--muted:#aab9c9;--text:#e7edf5;--mint:#a8e5d1;--border:#334357}
+[hidden]{display:none!important}*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,sans-serif;max-width:1040px;margin:30px auto;padding:0 22px 32px}
+h1{letter-spacing:2px;font-size:clamp(24px,4vw,34px);margin:0 0 8px}h1 small{font-size:.63em}h2{font-size:23px;line-height:1.3;margin:0 0 14px}h3{font-size:16px;margin:0 0 8px}
+header p,p{margin:0 0 13px}section{background:var(--panel);padding:clamp(16px,3vw,26px);border:1px solid var(--border);border-radius:14px;margin:18px 0}
+label{display:block;font-size:14px;font-weight:600}input{font:inherit;max-width:100%;padding:9px 10px;background:#111a26;border:1px solid #485c71;border-radius:7px;color:var(--text)}input[type=url]{width:100%}input[type=file]{width:100%;font-size:14px}
+input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button{background:var(--mint);color:#10251f;padding:11px 16px;border:0;border-radius:8px;font:600 14px system-ui;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}small,.muted{color:var(--muted)}small{display:block;font-size:13px}
+a{color:var(--mint)}video,audio{width:100%;max-height:420px;margin-top:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}pre.raw{font:12px/1.55 ui-monospace,monospace;max-height:320px;overflow:auto;padding:12px;background:#111a26;border-radius:8px}
+.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.range{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:16px}.range input{width:130px}.range label.token{flex:1;min-width:160px}.range .token input{width:100%}
+.note{margin-top:14px}.report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.metric{padding:12px;border:1px solid var(--border);border-radius:9px;background:#151f2d;min-width:0}.metric strong{display:block;font-size:22px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}.metric small{font-size:12px}
+.callout{background:#162d34;border-left:3px solid var(--mint);padding:13px 14px;border-radius:6px;margin:16px 0}.callout p:last-child{margin:0}.subsection{border-top:1px solid var(--border);padding:18px 0 6px;margin-top:16px}.subsection h3{font-size:18px}.transcript{max-height:460px;overflow:auto}.row{display:grid;grid-template-columns:94px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #2b3a4c}.row a{font-variant-numeric:tabular-nums;text-decoration:none}.row a:hover{text-decoration:underline}.row:last-child{border-bottom:0}.row p{margin:0}
+details{border-top:1px solid var(--border);margin:14px 0 0;padding:14px 0 0}summary{cursor:pointer;font-weight:600;color:var(--muted)}details[open] summary{margin-bottom:12px}.plain-list{display:grid;gap:8px}.status{min-height:1.5em;margin:14px 0 0}
+@media(max-width:650px){body{margin-top:18px;padding:0 12px 20px}.input-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.range label.token{flex-basis:100%}.range .primary{width:100%}.row{grid-template-columns:66px 1fr;gap:8px}}
+</style>
+</head>
+<body>
+<header><h1>VERITAS AI <small style="display:inline">LAB / 0.1</small></h1><p class="muted">Анализ интервью с проверяемыми цитатами и таймкодами.</p></header>
+<section>
+<h2>Источник</h2>
+<div class="input-grid">
+<label>Ссылка YouTube<input id="youtube" type="url" placeholder="https://www.youtube.com/watch?v=…"></label>
+<label>Видео или аудиофайл<input id="file" type="file" accept="video/*,audio/*"></label>
+</div>
+<small class="note">Один источник, до 200 МБ и 30 минут за анализ. Загружайте только материалы, которые вправе обрабатывать.</small>
+<div class="range">
+<label>Начало<input id="start" placeholder="00:00" value="00:00" inputmode="numeric"></label>
+<label>Конец<input id="end" placeholder="До конца"></label>
+<label class="token">Пароль лаборатории<input id="token" type="password" autocomplete="current-password" placeholder="Введите пароль"></label>
+<button id="run" class="primary">Запустить анализ</button>
+</div>
+<small class="note">Формат ММ:СС или ЧЧ:ММ:СС. Пустой конец или «до конца»: до 30 минут от начала. При настроенном API расшифровка может передаваться в OpenAI.</small>
+<p id="status" class="status" role="status" aria-live="polite">Выберите источник.</p>
+<video id="video" controls playsinline hidden></video>
+<audio id="audio" controls hidden></audio>
+</section>
+<section id="result">
+<div class="report-head"><h2>Результат анализа</h2><button id="download" disabled>Скачать JSON отчёт</button></div>
+<p id="overview" class="muted">Здесь появится сводка по выбранному фрагменту.</p>
+<div id="metrics" class="metrics" hidden>
+<div class="metric"><small>Запрошенный интервал</small><strong id="range-metric">—</strong></div>
+<div class="metric"><small>Фрагментов речи</small><strong id="speech-metric">—</strong></div>
+<div class="metric"><small>Пауз от 2 сек.</small><strong id="pause-metric">—</strong></div>
+<div class="metric"><small>Кадров с лицом</small><strong id="face-metric">—</strong><small id="face-note"></small></div>
+</div>
+<div class="callout"><h3>Смысловой анализ</h3><pre id="report">Ожидает загрузки.</pre><small id="verification"></small></div>
+<div class="subsection"><h3>Расшифровка с таймкодами</h3><p id="transcript-note" class="muted">После обработки здесь появятся реплики.</p><div id="segments" class="transcript"></div></div>
+<div class="subsection"><h3>Длинные акустические паузы</h3><p id="pause-note" class="muted">Интервалы тишины от 2 секунд между участками звука.</p><div id="pause-list" class="plain-list"></div></div>
+<div class="subsection"><h3>Видео и звук</h3><p id="visual-summary" class="muted">Видеоанализ ещё не выполнен.</p><p id="audio-summary" class="muted">Аудиоанализ ещё не выполнен.</p><small>Измерения звука и лица не показывают, правдивы ли слова человека; внешние источники нужны для проверки утверждений.</small></div>
+<details id="technical"><summary>Технические данные для исследования</summary><small>MFCC, RMS, спектральные параметры, численные признаки лица и статус исследовательской схемы. Это исходные измерения, а не оценки достоверности.</small>
+<h3>Звук · Librosa</h3><pre id="acoustic" class="raw"></pre>
+<h3>Видео · MediaPipe</h3><pre id="visual" class="raw"></pre>
+<h3>Исследовательские данные</h3><pre id="research" class="raw"></pre>
+</details>
+</section>
+<script>
+function parseTimeRange(startValue,endValue){
   const parse=(value,field)=>{
     if(!/^\d+(?::[0-5]\d){0,2}$/.test(value))throw Error('Неверный таймкод в поле «'+field+'». Пример: 00:45.');
     const n=value.split(':').reduce((a,b)=>a*60+Number(b),0);
@@ -12,4 +74,96 @@
   if(end!==null&&end-start>1800)throw Error('Фрагмент должен быть не длиннее 30 минут.');
   return {start,end};
 }
-const $=id=>document.getElementById(id);let url,lastReport; $('download').onclick=()=>{if(!lastReport)return;const u=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='veritas-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};$('file').onchange=()=>{if(url)URL.revokeObjectURL(url);if(!$('file').files[0])return;url=URL.createObjectURL($('file').files[0]);$('video').src=url;$('video').hidden=false};$('run').onclick=async()=>{const f=$('file').files[0];const link=$('youtube').value.trim();if(!f&&!link){$('status').textContent='Выберите файл или вставьте ссылку YouTube.';return;}if(f&&link){$('status').textContent='Выберите только один источник';return;}$('run').disabled=true;$('download').disabled=true;lastReport=null;for(const id of ['visual','acoustic','research'])$(id).textContent='';$('status').textContent='Обработка…';$('report').textContent='';$('segments').replaceChildren();$('pauses').textContent='';try{const {start,end}=parseTimeRange($('start').value,$('end').value);const form=new FormData();form.append('start_seconds',String(start));if(end!==null)form.append('end_seconds',String(end));if(link)form.append('youtube_url',link);else form.append('file',f);const r=await fetch('/analyze',{method:'POST',headers:{'X-Lab-Token':$('token').value},body:form});const d=await r.json();if(!r.ok)throw Error(r.status===401?'Введите верный пароль лаборатории.':typeof d.detail==='string'&&d.detail.startsWith('YouTube download unavailable')?'YouTube не отдал видео серверу. Попробуйте другой ролик или загрузите файл.':d.detail||'Ошибка обработки.');lastReport=d;$('download').disabled=false;$('acoustic').textContent=JSON.stringify(d.acoustic,null,2);$('research').textContent=JSON.stringify({schema:d.research?.schema,embeddings:d.embeddings?.status,verification:d.verification},null,2);$('report').textContent=d.report;$('visual').textContent=d.visual?.status==='ok'?d.visual.samples.map(v=>v.time+' сек. | лиц: '+v.faces+' | поза: '+(v.pose_visible?'видна':'не найдена')+' | '+(v.face_frames??0)+'/'+(v.frames??0)+' кадров с лицом | '+Object.entries(v.blendshapes||{}).sort((a,b)=>b[1].peak-a[1].peak).slice(0,6).map(([k,x])=>k+': '+x.peak.toFixed(2)).join(', ')).join('\n'):'Видеоанализ недоступен: '+(d.visual?.status||'нет данных');$('pauses').textContent=d.pauses.map(p=>p.start+'–'+p.end+' сек.').join('\n');for(const s of d.transcript){const p=document.createElement('p'),a=document.createElement('a');a.href='#';a.textContent=s.start+' сек. ';a.onclick=e=>{e.preventDefault();if(link){const u=new URL(link);u.searchParams.set('t',Math.floor(s.start)+'s');window.open(u.href,'_blank','noopener')}else $('video').currentTime=s.start};p.append(a,document.createTextNode(s.text));$('segments').append(p)}$('status').textContent='Готово. Внешние факты не проверены.'}catch(e){$('status').textContent=e.message}finally{$('run').disabled=false}};</script></html>
+const $=id=>document.getElementById(id);
+let url,lastReport,localPlayer;
+const fmt=(n,d=1)=>typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
+const stamp=n=>{
+  if(typeof n!=='number'||!Number.isFinite(n)||n<0)return '—';
+  const sec=Math.floor(n),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60,p=v=>String(v).padStart(2,'0');
+  return (h?p(h)+':':'')+p(m)+':'+p(s);
+};
+function describeVisual(visual){
+  const samples=Array.isArray(visual?.samples)?visual.samples:[];
+  const count=samples.reduce((a,s)=>a+(Number.isFinite(s.frames)&&s.frames>=0?s.frames:0),0);
+  const detected=samples.reduce((a,s)=>a+(Number.isFinite(s.face_frames)&&s.face_frames>=0?s.face_frames:0),0);
+  const coverage=count>0&&detected<=count?Math.round(100*detected/count):null;
+  if(visual?.status==='ok'&&count>0&&coverage!==null)
+    return {metric:coverage+'%',note:detected+' из '+count+' изученных кадров',summary:'MediaPipe: лицо найдено в '+detected+' из '+count+' изученных кадров ('+coverage+'%). '+(detected?'Координаты этого лица учитывались при расчёте геометрических признаков.':'В изученных кадрах лицо не распознано.')+' При нескольких людях трек может переключаться.'};
+  const reasons={no_video:'В источнике нет доступной видеодорожки.',invalid_fps:'Не удалось определить частоту кадров.',no_frames:'Нет кадров в выбранном фрагменте.',unavailable:'Модуль видеоанализа не вернул результат.'};
+  return {metric:'—',note:'нет данных',summary:reasons[visual?.status]||'Видеоанализ не вернул пригодных данных.'};
+}
+function describeAudio(acoustic){
+  const rms=acoustic?.rms?.mean,centroid=acoustic?.spectral_centroid?.mean;
+  const values=[];
+  if(typeof rms==='number'&&Number.isFinite(rms))values.push('Среднее RMS (амплитуда сигнала): '+fmt(rms,3)+'.');
+  if(typeof centroid==='number'&&Number.isFinite(centroid))values.push('Средний спектральный центр: '+fmt(centroid,0)+' Гц.');
+  return values.length?'Librosa: '+values.join(' ')+' Эти величины описывают запись и зависят в том числе от микрофона и фоновых звуков.':'Измеряемые акустические параметры отсутствуют.';
+}
+function timeLink(t,link){
+  const a=document.createElement('a');a.textContent=stamp(t);a.href='#';
+  if(link){try{const u=new URL(link);if(u.protocol==='https:'){u.searchParams.set('t',Math.max(0,Math.floor(t))+'s');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}}catch{}}
+  else a.onclick=e=>{e.preventDefault();if(localPlayer&&Number.isFinite(t))localPlayer.currentTime=t;};
+  return a;
+}
+function resetResult(){
+  lastReport=null;$('download').disabled=true;$('metrics').hidden=true;$('technical').open=false;
+  $('overview').textContent='Обработка выбранного фрагмента…';
+  $('report').textContent='Ожидает результата.';$('verification').textContent='';
+  $('transcript-note').textContent='';$('pause-note').textContent='';
+  $('visual-summary').textContent='';$('audio-summary').textContent='';
+  for(const id of ['segments','pause-list'])$(id).replaceChildren();
+  for(const id of ['visual','acoustic','research'])$(id).textContent='';
+}
+function renderReport(d,link){
+  const transcript=Array.isArray(d.transcript)?d.transcript:[];
+  const pauses=Array.isArray(d.pauses)?d.pauses:[];
+  const v=describeVisual(d.visual);
+  const speech=transcript.filter(s=>typeof s.text==='string'&&s.text.trim());
+  $('overview').textContent='Обработка завершена. Ниже наблюдаемые данные и расшифровка.';
+  $('range-metric').textContent=stamp(d.start_seconds)+'–'+stamp(d.end_seconds);
+  $('speech-metric').textContent=String(speech.length);
+  $('pause-metric').textContent=String(pauses.length);
+  $('face-metric').textContent=v.metric;$('face-note').textContent=v.note;
+  $('metrics').hidden=false;
+  const noApi=typeof d.report==='string'&&d.report.includes('через API пока отключён');
+  $('report').textContent=noApi?'Расшифровка и численные измерения доступны. ИИ-разбор утверждений пока отключён: серверу требуется настроенный API OpenAI.':(typeof d.report==='string'&&d.report.trim()?d.report:'Смысловой отчёт не получен.');
+  $('verification').textContent='Внешний фактчекинг не подключён. Ни одна цитата здесь не проверена по независимым источникам.';
+  $('transcript-note').textContent=speech.length?'Нажмите на таймкод, чтобы перейти к этому месту в записи.':'Whisper не распознал речь в выбранном фрагменте.';
+  for(const s of speech){const row=document.createElement('div'),p=document.createElement('p');row.className='row';p.textContent=s.text;row.append(timeLink(s.start,link),p);$('segments').append(row);}
+  $('pause-note').textContent=pauses.length?'Найденные интервалы низкого уровня звука между активными участками.':'Пауз от 2 секунд между активными участками не найдено.';
+  for(const p of pauses){const row=document.createElement('div'),txt=document.createElement('p');row.className='row';txt.textContent='До '+stamp(p.end)+' · '+fmt(p.end-p.start)+' сек.';row.append(timeLink(p.start,link),txt);$('pause-list').append(row);}
+  $('visual-summary').textContent=v.summary;
+  $('audio-summary').textContent=describeAudio(d.acoustic);
+  $('acoustic').textContent=JSON.stringify(d.acoustic??{},null,2);
+  $('visual').textContent=JSON.stringify(d.visual??{},null,2);
+  $('research').textContent=JSON.stringify({schema:d.research?.schema,available_count:d.research?.available_count,expected_count:d.research?.expected_count,embeddings:d.embeddings?.status,verification:d.verification},null,2);
+  lastReport=d;$('download').disabled=false;
+}
+$('download').onclick=()=>{if(!lastReport)return;const u=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='veritas-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+$('file').onchange=()=>{
+  if(url)URL.revokeObjectURL(url);
+  for(const id of ['video','audio']){$(id).pause();$(id).removeAttribute('src');$(id).hidden=true;}
+  localPlayer=null;
+  const f=$('file').files[0];if(!f)return;
+  $('youtube').value='';
+  url=URL.createObjectURL(f);localPlayer=f.type.startsWith('audio/')?$('audio'):$('video');localPlayer.src=url;localPlayer.hidden=false;
+};
+$('youtube').onchange=()=>{if($('youtube').value.trim()&&$('file').files[0]){$('file').value='';$('file').onchange();}};
+$('run').onclick=async()=>{
+  const f=$('file').files[0],link=$('youtube').value.trim();
+  if(!f&&!link){$('status').textContent='Выберите файл или вставьте ссылку YouTube.';return;}
+  if(f&&link){$('status').textContent='Выберите только один источник';return;}
+  $('run').disabled=true;resetResult();$('status').textContent='Обработка… Это может занять несколько минут.';
+  try{
+    const {start,end}=parseTimeRange($('start').value,$('end').value),form=new FormData();
+    form.append('start_seconds',String(start));if(end!==null)form.append('end_seconds',String(end));
+    if(link)form.append('youtube_url',link);else form.append('file',f);
+    const r=await fetch('/analyze',{method:'POST',headers:{'X-Lab-Token':$('token').value},body:form});
+    const d=await r.json();
+    if(!r.ok)throw Error(r.status===401?'Введите верный пароль лаборатории.':typeof d.detail==='string'?d.detail:'Ошибка обработки.');
+    renderReport(d,link);$('status').textContent='Готово. Внешние факты не проверены.';
+  }catch(e){$('status').textContent=e.message;$('overview').textContent='Отчёт не получен.';$('report').textContent='Запустите анализ после исправления ошибки.';}
+  finally{$('run').disabled=false;}
+};
+</script>
+</body></html>
