@@ -3,10 +3,10 @@ uvicorn
 python-multipart
 openai
 faster-whisper
-librosa
+librosa==0.11.0
 numpy
 
-yt-dlp
+yt-dlp[default]
 
 mediapipe==0.10.21
 numpy<2
