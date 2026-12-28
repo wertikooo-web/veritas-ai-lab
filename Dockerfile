@@ -6,7 +6,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN node --version && yt-dlp --version && python -c "import yt_dlp_ejs"
-COPY app.py youtube_ingest.py index.html visual.py research_features.py visual_embeddings.py feature_vector.py ./
+COPY app.py semantic.py youtube_ingest.py index.html visual.py research_features.py visual_embeddings.py feature_vector.py ./
 RUN python -c "import urllib.request; urllib.request.urlretrieve('https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task','/app/face_landmarker.task')"
 ENV WHISPER_MODEL=small
 CMD ["sh","-c","uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}"]

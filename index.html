@@ -14,14 +14,14 @@ input:focus,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2
 button{background:var(--mint);color:#10251f;padding:11px 16px;border:0;border-radius:8px;font:600 14px system-ui;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}small,.muted{color:var(--muted)}small{display:block;font-size:13px}
 a{color:var(--mint)}video,audio{width:100%;max-height:420px;margin-top:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:0}pre.raw{font:12px/1.55 ui-monospace,monospace;max-height:320px;overflow:auto;padding:12px;background:#111a26;border-radius:8px}
 .input-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.range{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:16px}.range input{width:130px}.range label.token{flex:1;min-width:160px}.range .token input{width:100%}
-.note{margin-top:14px}.report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.metric{padding:12px;border:1px solid var(--border);border-radius:9px;background:#151f2d;min-width:0}.metric strong{display:block;font-size:22px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}.metric small{font-size:12px}
+.note{margin-top:14px}.semantic-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}.semantic-controls label{display:flex;gap:7px;align-items:center;font-weight:400;font-size:13px}.semantic-controls input{accent-color:var(--mint)}.review-card{margin-top:12px;background:#14212c;border:1px solid var(--border);border-radius:8px;padding:14px}.review-card p{margin:8px 0}.review-card blockquote{margin:8px 0;padding:8px 12px;border-left:2px solid var(--mint);color:var(--text);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}.review-card h4{font-size:16px;margin:0 0 8px}.review-card a{font-variant-numeric:tabular-nums}.review-card small{margin-top:8px}.review-section{margin-top:20px}.review-section h3{margin-bottom:8px}.review-section ol{padding-left:24px;margin:8px 0}.review-section li{padding:4px 0}.report-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.metric{padding:12px;border:1px solid var(--border);border-radius:9px;background:#151f2d;min-width:0}.metric strong{display:block;font-size:22px;line-height:1.3;margin-top:4px;overflow-wrap:anywhere}.metric small{font-size:12px}
 .callout{background:#162d34;border-left:3px solid var(--mint);padding:13px 14px;border-radius:6px;margin:16px 0}.callout p:last-child{margin:0}.subsection{border-top:1px solid var(--border);padding:18px 0 6px;margin-top:16px}.subsection h3{font-size:18px}.transcript{max-height:460px;overflow:auto}.row{display:grid;grid-template-columns:94px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #2b3a4c}.row a{font-variant-numeric:tabular-nums;text-decoration:none}.row a:hover{text-decoration:underline}.row:last-child{border-bottom:0}.row p{margin:0}
 details{border-top:1px solid var(--border);margin:14px 0 0;padding:14px 0 0}summary{cursor:pointer;font-weight:600;color:var(--muted)}details[open] summary{margin-bottom:12px}.plain-list{display:grid;gap:8px}.status{min-height:1.5em;margin:14px 0 0}
 @media(max-width:650px){body{margin-top:18px;padding:0 12px 20px}.input-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.range label.token{flex-basis:100%}.range .primary{width:100%}.row{grid-template-columns:66px 1fr;gap:8px}}
 </style>
 </head>
 <body>
-<header><h1>VERITAS AI <small style="display:inline">LAB / 0.1</small></h1><p class="muted">Анализ интервью с проверяемыми цитатами и таймкодами.</p></header>
+<header><h1>VERITAS AI <small style="display:inline">LAB / 0.2</small></h1><p class="muted">Анализ интервью с проверяемыми цитатами и таймкодами.</p></header>
 <section>
 <h2>Источник</h2>
 <div class="input-grid">
@@ -35,7 +35,7 @@ details{border-top:1px solid var(--border);margin:14px 0 0;padding:14px 0 0}summ
 <label class="token">Пароль лаборатории<input id="token" type="password" autocomplete="current-password" placeholder="Введите пароль"></label>
 <button id="run" class="primary">Запустить анализ</button>
 </div>
-<small class="note">Формат ММ:СС или ЧЧ:ММ:СС. Пустой конец или «до конца»: до 30 минут от начала. При настроенном API расшифровка может передаваться в OpenAI.</small>
+<small class="note">Формат ММ:СС или ЧЧ:ММ:СС. Пустой конец или «до конца»: до 30 минут от начала. Расшифровка передаётся в OpenAI только при отдельном запуске смыслового анализа.</small>
 <p id="status" class="status" role="status" aria-live="polite">Выберите источник.</p>
 <video id="video" controls playsinline hidden></video>
 <audio id="audio" controls hidden></audio>
@@ -49,7 +49,17 @@ details{border-top:1px solid var(--border);margin:14px 0 0;padding:14px 0 0}summ
 <div class="metric"><small>Пауз от 2 сек.</small><strong id="pause-metric">—</strong></div>
 <div class="metric"><small>Кадров с лицом</small><strong id="face-metric">—</strong><small id="face-note"></small></div>
 </div>
-<div class="callout"><h3>Смысловой анализ</h3><pre id="report">Ожидает загрузки.</pre><small id="verification"></small></div>
+<div class="callout" id="semantic-panel">
+<h3>Смысловой анализ GPT</h3><pre id="report">После расшифровки можно запустить смысловой разбор.</pre>
+<div class="semantic-controls"><label><input id="semantic-consent" type="checkbox" disabled> Разрешаю отправить текст расшифровки в OpenAI</label><button id="semantic-run" disabled>Разобрать утверждения</button></div>
+<small>Передаётся только текст с таймкодами. Запрос может расходовать баланс API. Видео и аудио в GPT не отправляются.</small>
+<p id="semantic-status" class="status" role="status" aria-live="polite"></p><small id="verification"></small>
+<div id="semantic-results" hidden>
+<div class="review-section"><h3>Проверяемые утверждения <span id="claims-count"></span></h3><div id="claims-list"></div></div>
+<div class="review-section"><h3>Возможные противоречия <span id="contradictions-count"></span></h3><div id="contradictions-list"></div></div>
+<div class="review-section"><h3>Вопросы для фактчекинга</h3><ol id="questions-list"></ol><p id="questions-note" class="muted"></p></div>
+<small id="semantic-coverage"></small>
+</div></div>
 <div class="subsection"><h3>Расшифровка с таймкодами</h3><p id="transcript-note" class="muted">После обработки здесь появятся реплики.</p><div id="segments" class="transcript"></div></div>
 <div class="subsection"><h3>Длинные акустические паузы</h3><p id="pause-note" class="muted">Интервалы тишины от 2 секунд между участками звука.</p><div id="pause-list" class="plain-list"></div></div>
 <div class="subsection"><h3>Видео и звук</h3><p id="visual-summary" class="muted">Видеоанализ ещё не выполнен.</p><p id="audio-summary" class="muted">Аудиоанализ ещё не выполнен.</p><small>Измерения звука и лица не показывают, правдивы ли слова человека; внешние источники нужны для проверки утверждений.</small></div>
@@ -75,7 +85,7 @@ function parseTimeRange(startValue,endValue){
   return {start,end};
 }
 const $=id=>document.getElementById(id);
-let url,lastReport,localPlayer;
+let url,lastReport,localPlayer,reportLink="",semanticBusy=false;
 const fmt=(n,d=1)=>typeof n==='number'&&Number.isFinite(n)?n.toLocaleString('ru-RU',{maximumFractionDigits:d}):'—';
 const stamp=n=>{
   if(typeof n!=='number'||!Number.isFinite(n)||n<0)return '—';
@@ -109,6 +119,9 @@ function resetResult(){
   lastReport=null;$('download').disabled=true;$('metrics').hidden=true;$('technical').open=false;
   $('overview').textContent='Обработка выбранного фрагмента…';
   $('report').textContent='Ожидает результата.';$('verification').textContent='';
+  $('semantic-results').hidden=true;$('semantic-status').textContent='';
+  $('semantic-consent').checked=false;$('semantic-consent').disabled=true;$('semantic-run').disabled=true;
+  for(const id of ['claims-list','contradictions-list','questions-list'])$(id).replaceChildren();
   $('transcript-note').textContent='';$('pause-note').textContent='';
   $('visual-summary').textContent='';$('audio-summary').textContent='';
   for(const id of ['segments','pause-list'])$(id).replaceChildren();
@@ -125,9 +138,11 @@ function renderReport(d,link){
   $('pause-metric').textContent=String(pauses.length);
   $('face-metric').textContent=v.metric;$('face-note').textContent=v.note;
   $('metrics').hidden=false;
-  const noApi=typeof d.report==='string'&&d.report.includes('через API пока отключён');
-  $('report').textContent=noApi?'Расшифровка и численные измерения доступны. ИИ-разбор утверждений пока отключён: серверу требуется настроенный API OpenAI.':(typeof d.report==='string'&&d.report.trim()?d.report:'Смысловой отчёт не получен.');
-  $('verification').textContent='Внешний фактчекинг не подключён. Ни одна цитата здесь не проверена по независимым источникам.';
+  reportLink=link;
+  const canAnalyze=d.semantic?.status==='not_requested'&&speech.length>0;
+  $('report').textContent=canAnalyze?'Расшифровка готова. Запустите GPT, чтобы выделить утверждения и возможные противоречия.':speech.length?'Расшифровка и измерения доступны. Для смыслового анализа требуется настроить API OpenAI на сервере.':'Нет распознанной речи для смыслового анализа.';
+  $('semantic-consent').checked=false;$('semantic-consent').disabled=!canAnalyze;$('semantic-run').disabled=true;
+  $('verification').textContent='Внешний фактчекинг не подключён. Цитаты взяты из автоматической расшифровки; сверяйте их с записью.';
   $('transcript-note').textContent=speech.length?'Нажмите на таймкод, чтобы перейти к этому месту в записи.':'Whisper не распознал речь в выбранном фрагменте.';
   for(const s of speech){const row=document.createElement('div'),p=document.createElement('p');row.className='row';p.textContent=s.text;row.append(timeLink(s.start,link),p);$('segments').append(row);}
   $('pause-note').textContent=pauses.length?'Найденные интервалы низкого уровня звука между активными участками.':'Пауз от 2 секунд между активными участками не найдено.';
@@ -139,6 +154,66 @@ function renderReport(d,link){
   $('research').textContent=JSON.stringify({schema:d.research?.schema,available_count:d.research?.available_count,expected_count:d.research?.expected_count,embeddings:d.embeddings?.status,verification:d.verification},null,2);
   lastReport=d;$('download').disabled=false;
 }
+function paragraph(parent,text,cls){
+  const p=document.createElement('p');p.textContent=text;if(cls)p.className=cls;parent.append(p);return p;
+}
+function evidenceBlock(parent,e,link){
+  if(!e||typeof e.text!=='string')return;
+  const q=document.createElement('blockquote');
+  q.append(timeLink(e.start,link));
+  paragraph(q,'«'+e.text+'»');parent.append(q);
+}
+function reviewCard(parent,title){
+  const card=document.createElement('article'),h=document.createElement('h4');
+  card.className='review-card';h.textContent=title;card.append(h);parent.append(card);return card;
+}
+function renderSemantic(s,link){
+  $('semantic-results').hidden=false;$('report').textContent=s.summary;
+  for(const id of ['claims-list','contradictions-list','questions-list'])$(id).replaceChildren();
+  const claims=Array.isArray(s.claims)?s.claims:[], contradictions=Array.isArray(s.contradictions)?s.contradictions:[], questions=Array.isArray(s.questions)?s.questions:[];
+  $('claims-count').textContent='('+claims.length+')';$('contradictions-count').textContent='('+contradictions.length+')';
+  if(!claims.length)paragraph($('claims-list'),'GPT не выделил проверяемых утверждений в охваченном тексте.','muted');
+  for(const c of claims){
+    const card=reviewCard($('claims-list'),c.claim);
+    evidenceBlock(card,c.evidence,link);paragraph(card,c.why_check);
+    paragraph(card,'Что проверить: '+c.question);paragraph(card,'Куда обратиться: '+c.source_type,'muted');
+    paragraph(card,'Статус: внешняя проверка не проводилась.','muted');
+  }
+  if(!contradictions.length)paragraph($('contradictions-list'),'GPT не выявил пары потенциально противоречащих высказываний в охваченном тексте.','muted');
+  for(const c of contradictions){
+    const card=reviewCard($('contradictions-list'),c.explanation);
+    evidenceBlock(card,c.first,link);evidenceBlock(card,c.second,link);
+    paragraph(card,'Другое объяснение: '+c.alternative);
+    paragraph(card,'Уточняющий вопрос: '+c.question);
+  }
+  for(const q of questions){const li=document.createElement('li');li.textContent=q;$('questions-list').append(li);}
+  $('questions-note').textContent=questions.length?'':'Дополнительных вопросов не предложено.';
+  const cov=s.coverage||{};
+  $('semantic-coverage').textContent='Модель: '+(s.model||'GPT')+'. Охват: '+(cov.analyzed_segments??'—')+' из '+(cov.total_segments??'—')+' реплик. '+(cov.partial?'Разобрана только начальная часть стенограммы: сократите интервал для анализа остальных реплик.':'')+' Все выводы относятся к тексту; они требуют проверки по оригиналу и источникам.';
+}
+$('semantic-consent').onchange=()=>{
+  $('semantic-run').disabled=semanticBusy||!$('semantic-consent').checked||!lastReport||lastReport.semantic?.status==='not_configured';
+};
+$('semantic-run').onclick=async()=>{
+  if(semanticBusy||!lastReport||!$('semantic-consent').checked)return;
+  const current=lastReport,link=reportLink;
+  semanticBusy=true;$('semantic-run').disabled=true;$('semantic-consent').disabled=true;
+  for(const id of ['run','file','youtube'])$(id).disabled=true;
+  $('semantic-status').textContent='GPT анализирует стенограмму…';
+  try{
+    const r=await fetch('/analyze-claims',{method:'POST',headers:{'Content-Type':'application/json','X-Lab-Token':$('token').value},body:JSON.stringify({transcript:current.transcript,consent:true})});
+    const s=await r.json();
+    if(!r.ok)throw Error(r.status===401?'Введите верный пароль лаборатории.':typeof s.detail==='string'?s.detail:'Ошибка смыслового анализа.');
+    if(s.status!=='ok')throw Error(s.message||'GPT не вернул готовый результат.');
+    current.semantic=s;renderSemantic(s,link);
+    $('semantic-status').textContent='Готово. Утверждения выделены; внешняя проверка не проводилась.';
+  }catch(e){
+    $('semantic-status').textContent=e.message+' Исходная расшифровка остаётся доступной.';
+  }finally{
+    semanticBusy=false;$('semantic-consent').disabled=false;$('semantic-run').disabled=!$('semantic-consent').checked;
+    for(const id of ['run','file','youtube'])$(id).disabled=false;
+  }
+};
 $('download').onclick=()=>{if(!lastReport)return;const u=URL.createObjectURL(new Blob([JSON.stringify(lastReport,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='veritas-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 $('file').onchange=()=>{
   if(url)URL.revokeObjectURL(url);
