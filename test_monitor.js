@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const {trackAt,parseTime,stamp,containRect,frameGeometry,audioAt}=require('./monitor.js');
+const {trackAt,parseTime,parseTimeRange,stamp,containRect,frameGeometry,audioAt}=require('./monitor.js');
 const ids=[1,33,263,13,14,234,454];
 const a=[.4,.4,.3,.3,.6,.4,.4,.5,.4,.55,.2,.4,.7,.4];
 const b=a.map((v,i)=>i%2?v:v+.02);
@@ -23,3 +23,13 @@ assert.ok(Math.abs(frameGeometry(ids,a,1000,500).mouth-5)<1e-7);
 assert.equal(audioAt({start:4,end:4.2,step:.1,dbfs:[-80,-20]},4.1),-20);
 assert.equal(audioAt({start:4,end:4.2,step:.1,dbfs:[-80,-20]},4.2),null);
 console.log('Monitor synchronization tests passed');
+
+assert.deepEqual(parseTimeRange('00:15','до конца'),{start:15,end:null});
+assert.deepEqual(parseTimeRange('00:15',' ДО   КОНЦА '),{start:15,end:null});
+assert.deepEqual(parseTimeRange('00:15',''),{start:15,end:null});
+assert.deepEqual(parseTimeRange('00:15','00:45'),{start:15,end:45});
+assert.deepEqual(parseTimeRange('','до конца видео'),{start:0,end:null});
+assert.throws(()=>parseTimeRange('00:15','abc'),/Конец/);
+assert.throws(()=>parseTimeRange('abc',''),/Начало/);
+assert.throws(()=>parseTimeRange('00:15','00:14'),/позже/);
+assert.throws(()=>parseTimeRange('00:15','31:00'),/30 минут/);

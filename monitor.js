@@ -23,6 +23,20 @@ function parseTime(v){
   if(!Number.isSafeInteger(n))throw Error('Неверный таймкод');
   return n;
 }
+function parseTimeRange(startValue,endValue){
+  const parse=(value,field)=>{
+    if(!/^\d+(?::[0-5]\d){0,2}$/.test(value))throw Error('Неверный таймкод в поле «'+field+'». Пример: 00:45.');
+    const n=value.split(':').reduce((a,b)=>a*60+Number(b),0);
+    if(!Number.isSafeInteger(n))throw Error('Слишком большой таймкод в поле «'+field+'».');
+    return n;
+  };
+  const start=parse(startValue.trim()||'0','Начало');
+  const value=endValue.trim().toLowerCase().replace(/\s+/g,' ');
+  const end=!value||value==='до конца'||value==='до конца видео'?null:parse(value,'Конец');
+  if(end!==null&&end<=start)throw Error('Конец должен быть позже начала.');
+  if(end!==null&&end-start>1800)throw Error('Фрагмент должен быть не длиннее 30 минут.');
+  return {start,end};
+}
 function stamp(t, decimal=true){
   if(!Number.isFinite(t))return '—';
   const cs=Math.max(0,Math.floor(t*100)), s=Math.floor(cs/100);
@@ -49,7 +63,7 @@ function audioAt(timeline,t){
   const i=Math.floor((t-timeline.start)/timeline.step+1e-8);
   const n=timeline.dbfs[i];return Number.isFinite(n)?n:null;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={trackAt,parseTime,stamp,containRect,frameGeometry,audioAt};
+if(typeof module!=='undefined'&&module.exports)module.exports={trackAt,parseTime,parseTimeRange,stamp,containRect,frameGeometry,audioAt};
 
 if(typeof document!=='undefined'){
 const $=id=>document.getElementById(id);
@@ -305,9 +319,7 @@ $('run').onclick=async()=>{
   if(f&&link){$('status').textContent='Выберите только один источник.';return;}
   let start,end;
   try{
-    start=parseTime($('start').value.trim()||'0');
-    end=$('end').value.trim()?parseTime($('end').value.trim()):null;
-    if(end!==null&&(end<=start||end-start>1800))throw Error('Выберите диапазон до 30 минут.');
+    ({start,end}=parseTimeRange($('start').value,$('end').value));
     if(f&&f.size>200*1024*1024)throw Error('Максимум 200 МБ.');
     if(f&&Number.isFinite(video.duration)&&start>=video.duration)throw Error('Начало находится за пределами файла.');
   }catch(e){$('status').textContent=e.message;return;}
@@ -321,7 +333,7 @@ $('run').onclick=async()=>{
     if(link)form.append('youtube_url',link);else form.append('file',f);
     const res=await fetch('/analyze',{method:'POST',headers:{'X-Lab-Token':$('token').value},body:form});
     const d=await res.json();
-    if(!res.ok)throw Error(typeof d.detail==='string'?d.detail:'Не удалось обработать материал.');
+    if(!res.ok)throw Error(res.status===401?'Введите верный пароль лаборатории.':typeof d.detail==='string'&&d.detail.startsWith('YouTube download unavailable')?'YouTube не отдал видео серверу. Попробуйте другой ролик или загрузите файл.':typeof d.detail==='string'?d.detail:'Не удалось обработать материал.');
     busy=false;showReport(d);
     const detected=d.visual?.tracking?.frames?.some(r=>r[1]);
     $('status').textContent=detected&&f?'Готово. Нажмите ▶, чтобы посмотреть видео с маркерами.':'Готово. '+(link?'Таймкоды доступны в оригинале YouTube.':'Координаты лица не получены.');

@@ -28,11 +28,11 @@
     </div>
     <div class="input-row">
       <label>Начало <input id="start" inputmode="numeric" placeholder="00:00" value="00:00"></label>
-      <label>Конец <input id="end" inputmode="numeric" placeholder="До конца"></label>
+      <label>Конец <input id="end" inputmode="numeric" placeholder="00:45"></label>
       <label>Пароль лаборатории <input id="token" type="password" autocomplete="current-password" placeholder="Если требуется"></label>
       <button id="run" class="primary">Запустить анализ</button>
     </div>
-    <p class="source-note">Таймкоды ММ:СС или ЧЧ:ММ:СС. Загружайте материалы, которые вправе обрабатывать. При настроенном API расшифровка может отправляться в OpenAI.</p>
+    <p class="source-note">Таймкоды ММ:СС или ЧЧ:ММ:СС. Пустой конец или «до конца»: до 30 минут. Загружайте материалы, которые вправе обрабатывать. При настроенном API расшифровка может отправляться в OpenAI.</p>
     <p id="status" role="status" aria-live="polite">Выберите файл или ссылку.</p>
   </section>
 
