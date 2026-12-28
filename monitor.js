@@ -158,7 +158,7 @@ video.addEventListener('play',()=>{
   cancelAnimationFrame(animation);animation=requestAnimationFrame(playbackLoop);
 });
 video.addEventListener('pause',()=>{
-  cancelAnimationFrame(animation);$('play').textContent='▶';
+  cancelAnimationFrame(animation);$('play').textContent='▶︎';
   $('play').setAttribute('aria-label','Воспроизвести');render();
 });
 for(const e of ['seeked','seeking','timeupdate','loadeddata','ended'])video.addEventListener(e,render);
